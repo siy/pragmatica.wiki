@@ -1,4 +1,4 @@
 Pragmatic Functional Java
- - Motivation
- - Recommendations and Considerations
+ - [Motivation](Motivation)
+ - [Recommendations](Recommendations)
  - [Examples](Examples)
