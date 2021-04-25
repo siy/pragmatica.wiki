@@ -1,4 +1,3 @@
 Welcome to the Pragmatica wiki!
 
- - Pragmatic Functional Java
- - [Examples](Examples)
+ - [Pragmatic Functional Java](Pragmatic Functional Java)
