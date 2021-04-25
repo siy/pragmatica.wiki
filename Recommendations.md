@@ -1,0 +1,4 @@
+- Use immutable data structures where applicable
+- Use FP concepts and approaches where applicable
+- Separate nullable and non-nullable types using `Option`
+- Use `Result` to represent result of operation which may fail
