@@ -297,9 +297,9 @@ Less obvious observations:
 Last observation is very useful to start conveniently writing (reading usually is not an issue) PFJ-style code. 
 It can be rewritten into following empirical rule: _look for value on the right side_. Just compare:
 
-<pre style="background-color: rgb(50, 50, 50);"><code class="language-java" style="background-color: rgb(50, 50, 50);">
-        User user = userRepository.findById(userId);    // <---- value is on the left side of the expression
-</code></pre>
+<pre style="background-color: rgb(50, 50, 50);">
+   User user = userRepository.findById(userId);    // <---- value is on the left side of the expression
+</pre>
 
 and
 
