@@ -304,7 +304,8 @@ It can be rewritten into following empirical rule: _look for value on the right 
 and
 
 ```java
- return userRepository.findById(userId).map(userValue -> ...); // <-- value is on the right side of the expression
+ return userRepository.findById(userId)
+                      .map(userValue -> ...); // <-- value is on the right side of the expression
 ```
 
 This rule will help us in the next section.
