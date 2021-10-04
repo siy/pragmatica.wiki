@@ -1,5 +1,3 @@
-<style> pre {background-color: rgb(50, 50, 50);} </style>
-
 # Introduction To Pragmatic Functional Java
 
 The Pragmatic Functional Java (PFJ) is an attempt to define new idiomatic Java coding style.
@@ -299,10 +297,12 @@ Less obvious observations:
 Last observation is very useful to start conveniently writing (reading usually is not an issue) PFJ-style code. 
 It can be rewritten into following empirical rule: _look for value on the right side_. Just compare:
 
-```java
+<pre><code class="language-aa" style="background-color: rgb(50, 50, 50);">
         User user = userRepository.findById(userId);    // <---- value is on the left side of the expression
-```
+</code></pre>
+
 and
+
 ```java
         return userRepository.findById(userId).map(userValue -> ...); // <---- value is on the right side of the expression
 ```
