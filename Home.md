@@ -305,7 +305,7 @@ and
 
 ```java
  return userRepository.findById(userId)
-                      .map(userValue -> ...); // <-- value is on the right side of the expression
+                      .map(user -> ...); // <-- value is on the right side of the expression
 ```
 
 This rule will help us in the next section.
