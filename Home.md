@@ -77,6 +77,8 @@ OK, key elements seems looking good and useful, but how real code will look like
 
 Let's start from quite typical backend code:
 
+<div style="background-color: rgb(50, 50, 50);">
+
 ```java
 public interface UserRepository {
     ...
@@ -114,8 +116,9 @@ public class UserService {
             : details);
     }
 }
-
 ```
+</div>
+
 Interfaces at the beginning of the example are necessary to clarify context.
 Main point of interest is the `getUserWithProfile` method. Let's analyze it step by step.
 - First statement retrieves the `user` variable from the user repository.
@@ -129,6 +132,8 @@ is not obvious from the interface. We need to check documentation, look into imp
 Sometimes annotations are used to provide a hint, but this is still does not guarantee API behavior.
 
 In order to fix this issue, let's apply [_ANAMAP_](#avoid-null-as-much-as-possible-anamap-rule) rule to the repositories:
+<div style="background-color: rgb(50, 50, 50);">
+
 ```java
 public interface UserRepository {
     ...
@@ -144,26 +149,38 @@ public interface UserProfileRepository {
     ...
 }
 ```
+
+</div>
 Now there is no need to make any guesses - API explicitly tells that returned value may not be present.
 
 Now let's take a look into `getUserWithProfile` method again. Second thing to note is that method may return value or
 may throw an exception. This is a business exception, so we can apply [_NBE_](#no-business-exceptions-nbe-rule) rule.
 Main goal of the change - make the fact that method may return value OR error explicit:
 
+<div style="background-color: rgb(50, 50, 50);">
+
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
 ```
+</div>
 
 OK, now we have API's cleaned up and can start changing the code. Fist change will be caused by fact, that `userRepository` now
 returns `Option<User>`:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
         Option<User> user = userRepository.findById(userId);
     }
 ```
+
+</div>
+
 Now we need to check if the user is present and if not, return an error. With traditional imperative approach code should be looking
 like this:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -174,9 +191,14 @@ like this:
         }
     }
 ```
+
+</dib.
+
 The code does not look very appealing, but it is not worse than original either, so let's keep it for now as is.
 
 Next step is to try to convert remaining parts of code:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -191,6 +213,8 @@ Next step is to try to convert remaining parts of code:
     }
 ```
 
+</div>
+
 Here comes the catch: details and user are stored inside `Option<T>` containers, so in order to assemble `UserWithProfile` we
 need to somehow extract values. Here could be different approaches, for example use `Option.fold()` method.
 Resulting code will definitely not be pretty and, most likely will violate [_ANAMAP_](#avoid-null-as-much-as-possible-anamap-rule) rule.
@@ -200,6 +224,8 @@ In particular, it is possible to transform value inside `Option<T>` using `Optio
 Also, we know, that `details` value will be either, provided by repository or replaced with default. For this we can use
 `Option.or()` method and extract details from container.
 Let's try these approaches:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -216,7 +242,11 @@ Let's try these approaches:
     }
 ```
 
+</div>
+
 Now we need to write a final step - transform `userWithProfile` container from `Option<T>` to `Result<T>`:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -233,6 +263,9 @@ Now we need to write a final step - transform `userWithProfile` container from `
         return userWithProfile.toResult(Cause.cause(""));
     }
 ```
+
+</div>
+
 Let's keep error cause in `return` statement empty for a moment and look again at the code.
 We can easily spot an issue: we definitely know, that `userWithProfile` is always present - case,
 when `user` is not present is already handled above. How we can fix this?
@@ -240,6 +273,8 @@ when `user` is not present is already handled above. How we can fix this?
 Note, that we can invoke `user.map()` without checking if user is present or not. The transformation will be applied only
 if `user` is present and ignored if not. This way, we can eliminate `if(user.isEmpty())` check. Let's move retrieving
 `details` and transformation of `User` into `UserWithProfile` inside the lambda passed to `user.map()`:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -251,8 +286,13 @@ if `user` is present and ignored if not. This way, we can eliminate `if(user.isE
         return userWithProfile.toResult(Cause.cause(""));
     }
 ```
+
+</div>
+
 Last line need to be changed now, since `userWithProfile` can be missing. Error will be the same as in previous version
 since `userWithProfile` might be missing only if value returned by `userRepository.findById(userId)` is missing:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -264,8 +304,11 @@ since `userWithProfile` might be missing only if value returned by `userReposito
         return userWithProfile.toResult(Causes.cause("User with ID " + userId + " not found"));
     }
 ```
+</div>
 
 Finally, we can inline `details` and `userWithProfile` as they are used only once and immediately after creation:
+
+<div style="background-color: rgb(50, 50, 50);">
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -275,6 +318,9 @@ Finally, we can inline `details` and `userWithProfile` as they are used only onc
             .toResult(Causes.cause("User with ID " + userId + " not found"));
     }
 ```
+
+</div>
+
 Note how indentation helps to group code into logically linked parts.
 
 Let's analyze resulting code.
@@ -291,6 +337,8 @@ Less obvious observations:
 Last observation is very useful to start conveniently writing (reading usually is not an issue) PFJ-style code. 
 It can be rewritten into following empirical rule: _look for value on the right side_. Just compare:
 
+<div style="background-color: rgb(50, 50, 50);">
+
 ```java
         User user = userRepository.findById(userId);    // <---- value is on the left side of the expression
 ```
@@ -298,6 +346,8 @@ and
 ```java
         return userRepository.findById(userId).map(userValue -> ...); // <---- value is on the right side of the expression
 ```
+
+</div>
 
 This rule will help us in the next section.
 
