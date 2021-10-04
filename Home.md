@@ -7,8 +7,11 @@ Coding style, which will involve compiler to help writing concise yet reliable a
 While this style can be used even with Java 8, with Java 11 it looks much cleaner and concise.
 It gets even more expressive with Java 17 and benefits from every new Java language feature.
 
-But PFJ is not a `free lunch`, it requires significant changes in developers' habits and approaches,
-which is not easy and requires significant efforts.
+But PFJ is not a free lunch, it requires significant changes in developers' habits and approaches.
+Changing habits is not easy, traditional imperative ones are especially hard to change. 
+
+Is it worth it? Definitely! PFJ code is concise, expressive and reliable, easy to read and maintain. In most cases 
+if code compiles - it works, because PFJ style allows eliminating whole classes of errors like NPE or unhandled exceptions.
 
 ## Elements Of Pragmatic Functional Java
 
@@ -68,7 +71,7 @@ The `No Business Exceptions` rule provides following advantages:
 - Code can be written for `happy day scenario` and errors handled at the point where this is most convenient - original intent of exceptions, which was never actually achieved
 - Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the execution flow - `what you read is exactly how your code will be executed`
 
-## Transforming Code Into PFJ Code
+## Transforming Legacy Code Into PFJ Code
 
 OK, key elements seems looking good and useful, but how real code will look like?
 
@@ -236,7 +239,7 @@ when `user` is not present is already handled above. How we can fix this?
 
 Note, that we can invoke `user.map()` without checking if user is present or not. The transformation will be applied only
 if `user` is present and ignored if not. This way, we can eliminate `if(user.isEmpty())` check. Let's move retrieving
-`details` and transformation of `User` into `UserWithProfile` inside the lambda passed to `user.map()`. Let's make these changes:
+`details` and transformation of `User` into `UserWithProfile` inside the lambda passed to `user.map()`:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -248,7 +251,7 @@ if `user` is present and ignored if not. This way, we can eliminate `if(user.isE
         return userWithProfile.toResult(Cause.cause(""));
     }
 ```
-Last line need to be changed now, since `userWithProfile` now can be missing. Error will be the same as in previous version
+Last line need to be changed now, since `userWithProfile` can be missing. Error will be the same as in previous version
 since `userWithProfile` might be missing only if value returned by `userRepository.findById(userId)` is missing:
 
 ```java
@@ -262,7 +265,7 @@ since `userWithProfile` might be missing only if value returned by `userReposito
     }
 ```
 
-Finally, we can inline `details` and `userWithProfile` as they are used once and immediately after creation:
+Finally, we can inline `details` and `userWithProfile` as they are used only once and immediately after creation:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -272,7 +275,7 @@ Finally, we can inline `details` and `userWithProfile` as they are used once and
             .toResult(Causes.cause("User with ID " + userId + " not found"));
     }
 ```
-Indentation helps to group code into logically linked parts.
+Note how indentation helps to group code into logically linked parts.
 
 Let's analyze resulting code.
 - Code is more concise and written for `happy day scenario`, no explicit error or `null` checks, no distraction from business logic
@@ -282,4 +285,25 @@ Less obvious observations:
 - All types are automatically derived. This simplifies refactoring and removes unnecessary clutter. If necessary, types still can be added.
 - If at some point repositories will start returning `Result<T>` instead of `Option<T>`, the code will remain unchanged, except last
   transformation (`toResult`) will be removed.
+- Aside replacing ternary operator with `Option.or()` method, resulting code looks a lot like if we would move code from original `return` 
+  statement inside lambda passed to `map()` method.
   
+Last observation is very useful to start conveniently writing (reading usually is not an issue) PFJ-style code. 
+It can be rewritten into following empirical rule: _look for value on the right side_. Just compare:
+
+```java
+        User user = userRepository.findById(userId);    // <---- value is on the left side of the expression
+```
+and
+```java
+        return userRepository.findById(userId).map(userValue -> ...); // <---- value is on the right side of the expression
+```
+
+This rule will help us in the next section.
+
+## Managing Variable Scopes
+
+This section will be dedicated to various practical cases which appear while writing PFJ-style code.
+
+### Dependent Scopes
+
