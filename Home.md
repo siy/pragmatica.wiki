@@ -23,21 +23,22 @@ some additional concepts and conventions, in particular derived from Functional 
 Note that despite use of FP concepts, PFJ does not try to enforce FP-specific terminology. (Although references are
 provided for those who is interested to explore those concepts further).
 
-All PFJ elements are focused on:
+PFJ focuses on:
 - reducing mental overhead
 - improving code reliability
 - improving long term maintainability
 - involving compiler to help write correct code
 - making writing correct code easy and natural; writing incorrect code, while still possible, should require efforts
 
-There is only two key PFJ elements:
+Despite ambitious goals, there are only two key PFJ rules:
 
 - Avoid `null` as much as possible
 - No business exceptions
 
-Below each key element is explored in more details:
+Below each key rules is explored in more details:
 
 ### Avoid `null` As Much As Possible (ANAMAP rule)
+
 Nullability of variables is one of the [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
 They are a well known source of run-time errors and boilerplate code. To eliminate these issues and represent values
 which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container.
@@ -52,6 +53,7 @@ This approach has several advantages:
 - Remove all boilerplate necessary for `null` checks
 
 ### No Business Exceptions (NBE rule)
+
 PFJ uses exceptions only to represent cases of fatal, unrecoverable failures. Such an exceptions might be intercepted
 only for purposes of logging and graceful shutdown of the application. All other exceptions and their interception
 are discouraged and avoided as much as possible.
@@ -73,9 +75,9 @@ The `No Business Exceptions` rule provides following advantages:
 - Code can be written for `happy day scenario` and errors handled at the point where this is most convenient - original intent of exceptions, which was never actually achieved
 - Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the execution flow - `what you read is exactly how your code will be executed`
 
-## Transforming Legacy Code Into PFJ Code
+## Transforming Legacy Code Into PFJ Style Code
 
-OK, key elements seems looking good and useful, but how real code will look like?
+OK, key rules seems looking good and useful, but how real code will look like?
 
 Let's start from quite typical backend code:
 
@@ -108,7 +110,8 @@ public class UserService {
 }
 ```
 
-Interfaces at the beginning of the example are necessary to clarify context.
+Interfaces at the beginning of the example are provided for context clarify.
+
 Main point of interest is the `getUserWithProfile` method. Let's analyze it step by step.
 - First statement retrieves the `user` variable from the user repository.
 - Since user may not be present in the repository, `user` variable might be `null`. The following `null` check
@@ -135,7 +138,7 @@ Now there is no need to make any guesses - API explicitly tells that returned va
 
 Now let's take a look into `getUserWithProfile` method again. Second thing to note is that method may return value or
 may throw an exception. This is a business exception, so we can apply [_NBE_](#no-business-exceptions-nbe-rule) rule.
-Main goal of the change - make the fact that method may return value OR error explicit:
+Main goal of the change - make the fact that method may return value _OR_ error explicit:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -304,16 +307,20 @@ this is true for external libraries and frameworks.
 ### Calling Legacy Code
 
 There are two major issues with legacy code invocation. Each of them is related to violation of corresponding 
-PFJ rules:   
+PFJ rule:
 
 #### Handling Business Exceptions
 
-The `Result<T>` contains helper method called `lift` which covers most use cases. Method signature looks so:
-`static <R> Result<R> lift(FN1<? extends Cause, ? super Throwable> exceptionMapper, ThrowingSupplier<R> supplier)`
+The `Result<T>` contains helper method called `lift()` which covers most use cases. Method signature looks so:
+
+```java
+static <R> Result<R> lift(FN1<? extends Cause, ? super Throwable> exceptionMapper, ThrowingSupplier<R> supplier)
+```
 
 First parameter is the function which transforms an exception into the instance of `Cause` (which, in turn, is 
-used to create `Result<T>` instances in failure cases). Second parameter is the lambda which wraps call to 
-actual code which need to be made PFJ-compatible.
+used to create `Result<T>` instances in failure cases). 
+
+Second parameter is the lambda which wraps call to actual code which need to be made PFJ-compatible.
 
 The simplest possible function, which transforms the exception into instance of `Cause` is provided in `Causes` 
 utility class: `fromThrowable()`. Together with `Result.lift()` they can be used as follows:
@@ -323,6 +330,7 @@ public static Result<URI> createURI(String uri) {
     return Result.lift(Causes::fromThrowable, () -> URI.create(uri));
 }
 ```
+
 #### Handling `null` Value Returns
 
 This case is rather straightforward - if API can return `null`, just wrap it into `Option<T>` using `Option.option()` method.
@@ -529,9 +537,11 @@ Beside `Option<T>` and `Result<T>`, PFJ employs some other general purpose class
 more details.
 
 ### Functions
+
 JDK provided many useful functional interfaces. Unfortunately, functional interfaces for general purpose functions
-is limited only to two versions: single parameter `Function<T, R>` and two parameters `BiFunction<T, U, R>`. Obviously,
-this is not enough in many practical cases. Also, for some reason, type parameters for these functions are in reverse 
+is limited only to two versions: single parameter `Function<T, R>` and two parameters `BiFunction<T, U, R>`. 
+
+Obviously, this is not enough in many practical cases. Also, for some reason, type parameters for these functions are in reverse 
 to how functions in Java are declared: result type is listed last, while in function declaration it is defined first. 
 
 PFJ uses consistent set of functional interfaces for functions with 1 to 9 parameters. For brevity, they are called 
@@ -539,6 +549,7 @@ PFJ uses consistent set of functional interfaces for functions with 1 to 9 param
 But if this will be necessary, list could be extended further.
 
 ### Tuples
+
 Tuples is a special container which can be used to store several values of different types in single variable. 
 Unlike classes or records, values stored inside have no names. In some sense tuples could be considered a _frozen_
 set of parameters prepared for function invocation. If to look at tuples from this perspective, decision to make
@@ -558,5 +569,4 @@ It provides a number of benefits comparing to tranditional idiomatic Java coding
   - Some classes of errors, like `NullPointerException` or unhandled exceptions, are virtually completely eliminated
 - PFJ significantly reduces amount of boilerplate code related to error propagation and handling, as well as `null` checks
 - PFJ focuses on clear expression of intent and reducing mental overhead
-
 
