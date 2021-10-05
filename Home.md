@@ -35,7 +35,7 @@ Despite ambitious goals, there are only two key PFJ rules:
 - Avoid `null` as much as possible
 - No business exceptions
 
-Below each key rules is explored in more details:
+Below each key rule is explored in more details:
 
 ### Avoid `null` As Much As Possible (ANAMAP rule)
 
