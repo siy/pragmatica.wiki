@@ -44,18 +44,18 @@ They are a well known source of run-time errors and boilerplate code. To elimina
 which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container.
 This covers all cases when such a value may appear - return values, input parameters or fields.
 
-In some cases, for example for performance or compatibility with existing frameworks reasons, use of classes may use
+In some cases, for example for performance or compatibility with existing frameworks reasons, classes may use
 `null` internally. These cases must be clearly documented and invisible to class users, i.e., all class API's should use `Option<T>`.
 
 This approach has several advantages:
 - Nullable variables are immediately visible in code. No need to read documentation/check source code/rely on annotations.
 - Compiler distinguishes nullable and non-nullable variables and prevents incorrect assignments between them.
-- Remove all boilerplate necessary for `null` checks
+- All boilerplate necessary for `null` checks is completely eliminated.
 
 ### No Business Exceptions (NBE rule)
 
-PFJ uses exceptions only to represent cases of fatal, unrecoverable failures. Such an exceptions might be intercepted
-only for purposes of logging and graceful shutdown of the application. All other exceptions and their interception
+PFJ uses exceptions only to represent cases of fatal, unrecoverable (technical) failures. Such an exceptions might be intercepted
+only for purposes of logging and/or graceful shutdown of the application. All other exceptions and their interception
 are discouraged and avoided as much as possible.
 
 Business exceptions are another case of [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
@@ -70,10 +70,11 @@ contains implementation of these wrapping methods.
 The `No Business Exceptions` rule provides following advantages:
 - Methods which can return error are immediately visible in code. No need to read documentation/check source code/analyze call tree to
   check which exceptions can be thrown and under which conditions.
-- Compiler enforces proper error handling and propagation
-- Virtually zero boilerplate for error handling and propagation
-- Code can be written for `happy day scenario` and errors handled at the point where this is most convenient - original intent of exceptions, which was never actually achieved
-- Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the execution flow - `what you read is exactly how your code will be executed`
+- Compiler enforces proper error handling and propagation.
+- Virtually zero boilerplate for error handling and propagation.
+- Code can be written for _happy day scenario_ and errors handled at the point where this is most convenient - original intent of exceptions, which was never actually achieved.
+- Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the 
+  execution flow - _what you read is what will be executed_.
 
 ## Transforming Legacy Code Into PFJ Style Code
 
