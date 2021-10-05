@@ -1,17 +1,12 @@
 # Introduction To Pragmatic Functional Java
 
-The Pragmatic Functional Java (PFJ) is an attempt to define a new idiomatic Java coding style.
-Coding style, which will completely utilize all features of current and upcoming Java versions.
-Coding style, which will involve compiler to help writing concise yet reliable and readable code.
+The Pragmatic Functional Java (PFJ) is an attempt to define a new idiomatic Java coding style. Coding style, which will completely utilize all features of current and upcoming Java versions. Coding style, which will involve compiler to help writing concise yet reliable and readable code.
 
-While this style can be used even with Java 8, with Java 11 it looks much cleaner and concise.
-It gets even more expressive with Java 17 and benefits from every new Java language feature.
+While this style can be used even with Java 8, with Java 11 it looks much cleaner and concise. It gets even more expressive with Java 17 and benefits from every new Java language feature.
 
-But PFJ is not a free lunch, it requires significant changes in developers' habits and approaches.
-Changing habits is not easy, traditional imperative ones are especially hard to tackle.
+But PFJ is not a free lunch, it requires significant changes in developers' habits and approaches. Changing habits is not easy, traditional imperative ones are especially hard to tackle.
 
-Is it worth it? Definitely! PFJ code is concise, expressive and reliable, easy to read and maintain.
-In most cases, if code compiles - it works!
+Is it worth it? Definitely! PFJ code is concise, expressive and reliable, easy to read and maintain. In most cases, if code compiles - it works!
 
 (This text is an integral part of the [Pragmatica](https://github.com/siy/pragmatica) library).
 
@@ -40,12 +35,10 @@ Below, each key rule is explored in more details:
 ### Avoid `null` As Much As Possible (ANAMAP rule)
 
 Nullability of variables is one of the [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
-They are a well-known source of run-time errors and boilerplate code. To eliminate these issues and represent values
-which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container.
+They are a well-known source of run-time errors and boilerplate code. To eliminate these issues and represent values which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container.
 This covers all cases when such a value may appear - return values, input parameters or fields.
 
-In some cases, for example for performance or compatibility with existing frameworks reasons, classes may use
-`null` internally. These cases must be clearly documented and invisible to class users, i.e., all class APIs should use `Option<T>`.
+In some cases, for example for performance or compatibility with existing frameworks reasons, classes may use `null` internally. These cases must be clearly documented and invisible to class users, i.e., all class APIs should use `Option<T>`.
 
 This approach has several advantages:
 - Nullable variables are immediately visible in code. No need to read documentation/check source code/rely on annotations.
@@ -54,27 +47,20 @@ This approach has several advantages:
 
 ### No Business Exceptions (NBE rule)
 
-PFJ uses exceptions only to represent cases of fatal, unrecoverable (technical) failures. Such an exception might be intercepted
-only for purposes of logging and/or graceful shutdown of the application. All other exceptions and their interception
-are discouraged and avoided as much as possible.
+PFJ uses exceptions only to represent cases of fatal, unrecoverable (technical) failures. Such an exception might be intercepted only for purposes of logging and/or graceful shutdown of the application. All other exceptions and their interception are discouraged and avoided as much as possible.
 
 Business exceptions are another case of [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
 For propagation and handling of business level errors, PFJ uses [Result<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Result.java) container.
-Again, this covers all cases when error may appear - return values, input parameters or fields. Practice shows that fields rarely (if ever)
-need to use this container.
+Again, this covers all cases when error may appear - return values, input parameters or fields. Practice shows that fields rarely (if ever) need to use this container.
 
-There are no justified cases when business level exceptions can be used. Interfacing with existing Java libraries and legacy code performed via
-dedicated wrapping methods. The [Result<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Result.java) container
-contains implementation of these wrapping methods.
+There are no justified cases when business level exceptions can be used. Interfacing with existing Java libraries and legacy code performed via dedicated wrapping methods. The [Result<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Result.java) container contains an implementation of these wrapping methods.
 
 The `No Business Exceptions` rule provides the following advantages:
-- Methods which can return error are immediately visible in code. No need to read documentation/check source code/analyze call tree to
-  check which exceptions can be thrown and under which conditions.
+- Methods which can return error are immediately visible in code. No need to read documentation/check source code/analyze call tree to check which exceptions can be thrown and under which conditions.
 - Compiler enforces proper error handling and propagation.
 - Virtually zero boilerplate for error handling and propagation.
 - Code can be written for _happy day scenario_ and errors handled at the point where this is most convenient - original intent of exceptions, which was never actually achieved.
-- Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the
-  execution flow - _what you read is what will be executed_.
+- Code remains composable, easy to read and reason about, no hidden breaks or unexpected transitions in the execution flow - _what you read is what will be executed_.
 
 ## Transforming Legacy Code Into PFJ Style Code
 
@@ -84,30 +70,30 @@ Let's start from quite typical backend code:
 
 ```java
 public interface UserRepository {
-  User findById(User.Id userId);
+    User findById(User.Id userId);
 }
 
 public interface UserProfileRepository {
-  UserProfile findById(User.Id userId);
+    UserProfile findById(User.Id userId);
 }
 
 public class UserService {
-  private final UserRepository userRepository;
-  private final UserProfileRepository userProfileRepository;
-
-  public UserWithProfile getUserWithProfile(User.Id userId) {
-    User user = userRepository.findById(userId);
-
-    if (user == null) {
-      throw UserNotFoundException("User with ID " + userId + " not found");
-    }
-
-    UserProfile details = userProfileRepository.findById(userId);
-
-    return UserWithProfile.of(user, details == null
+    private final UserRepository userRepository;
+    private final UserProfileRepository userProfileRepository;
+    
+    public UserWithProfile getUserWithProfile(User.Id userId) {
+        User user = userRepository.findById(userId);
+    
+        if (user == null) {
+            throw UserNotFoundException("User with ID " + userId + " not found");
+        }
+    
+        UserProfile details = userProfileRepository.findById(userId);
+    
+        return UserWithProfile.of(user, details == null 
             ? UserProfile.defaultDetails()
             : details);
-  }
+    }
 }
 ```
 
@@ -115,38 +101,33 @@ Interfaces at the beginning of the example are provided for context clarity.
 
 The main point of interest is the `getUserWithProfile` method. Let's analyze it step by step.
 - First statement retrieves the `user` variable from the user repository.
-- Since user may not be present in the repository, `user` variable might be `null`. The following `null` check
-  verifies if this is the case and throws a business exception if yes.
-- Next step is the retrieval of the user profile details. Lack of details is not considered an error. Instead,
-  when details are missing, then defaults are used for the profile.
+- Since user may not be present in the repository, `user` variable might be `null`. The following `null` check verifies if this is the case and throws a business exception if yes.
+- Next step is the retrieval of the user profile details. Lack of details is not considered an error. Instead, when details are missing, then defaults are used for the profile.
 
-The code above has several issues in it. First, returning `null` in case if value is not present in repository
-is not obvious from the interface. We need to check documentation, look into implementation or make a guess how these repositories work.
+The code above has several issues in it. First, returning `null` in case if value is not present in repository is not obvious from the interface. We need to check documentation, look into implementation or make a guess how these repositories work.
 Sometimes annotations are used to provide a hint, but this still does not guarantee API behavior.
 
 To address this issue, let's apply [_ANAMAP_](#avoid-null-as-much-as-possible-anamap-rule) rule to the repositories:
 
 ```java
 public interface UserRepository {
-  Option<User> findById(User.Id userId);
+    Option<User> findById(User.Id userId);
 }
 
 public interface UserProfileRepository {
-  Option<UserProfile> findById(User.Id userId);
+    Option<UserProfile> findById(User.Id userId);
 }
 ```
 Now there is no need to make any guesses - API explicitly tells that returned value may not be present.
 
-Now let's take a look into `getUserWithProfile` method again. The second thing to note is that the method may return a value or
-may throw an exception. This is a business exception, so we can apply [_NBE_](#no-business-exceptions-nbe-rule) rule.
+Now let's take a look into `getUserWithProfile` method again. The second thing to note is that the method may return a value or may throw an exception. This is a business exception, so we can apply [_NBE_](#no-business-exceptions-nbe-rule) rule.
 Main goal of the change - make the fact that a method may return value _OR_ error explicit:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
 ```
 
-OK, now we have API's cleaned up and can start changing the code. The first change will be caused by fact, that `userRepository` now
-returns `Option<User>`:
+OK, now we have API's cleaned up and can start changing the code. The first change will be caused by fact, that `userRepository` now returns `Option<User>`:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -154,8 +135,7 @@ returns `Option<User>`:
     }
 ```
 
-Now we need to check if the user is present and if not, return an error. With traditional imperative approach, code should be looking
-like this:
+Now we need to check if the user is present and if not, return an error. With traditional imperative approach, code should be looking like this:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -228,12 +208,9 @@ Now we need to write a final step - transform `userWithProfile` container from `
 ```
 
 Let's keep error cause in `return` statement empty for a moment and look again at the code.
-We can easily spot an issue: we definitely know that `userWithProfile` is always present - case,
-when `user` is not present, is already handled above. How can we fix this?
+We can easily spot an issue: we definitely know that `userWithProfile` is always present - case, when `user` is not present, is already handled above. How can we fix this?
 
-Note, that we can invoke `user.map()` without checking if user is present or not. The transformation will be applied only
-if `user` is present and ignored if not. This way, we can eliminate `if(user.isEmpty())` check. Let's move retrieving
-`details` and transformation of `User` into `UserWithProfile` inside the lambda passed to `user.map()`:
+Note, that we can invoke `user.map()` without checking if user is present or not. The transformation will be applied only if `user` is present, and ignored if not. This way, we can eliminate `if(user.isEmpty())` check. Let's move the retrieving of `details` and transformation of `User` into `UserWithProfile` inside the lambda passed to `user.map()`:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -246,8 +223,7 @@ if `user` is present and ignored if not. This way, we can eliminate `if(user.isE
     }
 ```
 
-Last line need to be changed now, since `userWithProfile` can be missing. Error will be the same as in previous version
-since `userWithProfile` might be missing only if value returned by `userRepository.findById(userId)` is missing:
+Last line need to be changed now, since `userWithProfile` can be missing. The error will be the same as in previous version, since `userWithProfile` might be missing only if the value returned by `userRepository.findById(userId)` is missing:
 
 ```java
     public Result<UserWithProfile> getUserWithProfile(User.Id userId) {
@@ -279,10 +255,8 @@ Let's analyze the resulting code.
 
 Less obvious observations:
 - All types are automatically derived. This simplifies refactoring and removes unnecessary clutter. If necessary, types still can be added.
-- If at some point repositories will start returning `Result<T>` instead of `Option<T>`, the code will remain unchanged, except last
-  transformation (`toResult`) will be removed.
-- Aside replacing ternary operator with `Option.or()` method, resulting code looks a lot like if we would move code from original `return`
-  statement inside lambda passed to `map()` method.
+- If at some point repositories will start returning `Result<T>` instead of `Option<T>`, the code will remain unchanged, except the last transformation (`toResult`) will be removed.
+- Aside the replacing of ternary operator with `Option.or()` method, resulting code looks a lot like if we would move code from original `return` statement inside lambda passed to `map()` method.
 
 The last observation is very useful to start conveniently writing (reading usually is not an issue) PFJ-style code.
 It can be rewritten into the following empirical rule: _look for value on the right side_. Just compare:
@@ -302,13 +276,11 @@ This useful observation helps with transition from legacy imperative code style 
 ## Interfacing With Legacy Code
 
 Needless to say, that existing code does not follow PFJ approaches. It throws exceptions, returns `null` and so on and so forth.
-Sometimes it is possible to rework this code to make it PFJ-compatible, but quite often this not the case. Especially
-this is true for external libraries and frameworks.
+Sometimes it is possible to rework this code to make it PFJ-compatible, but quite often this not the case. Especially this is true for external libraries and frameworks.
 
 ### Calling Legacy Code
 
-There are two major issues with legacy code invocation. Each of them is related to violation of corresponding
-PFJ rule:
+There are two major issues with legacy code invocation. Each of them is related to violation of corresponding PFJ rule:
 
 #### Handling Business Exceptions
 
@@ -342,8 +314,7 @@ Sometimes it is necessary to allow legacy code call code written in PFJ style. I
 some smaller subsystem is converted to PFJ style, but rest of the system remains written in old style and API need to be
 preserved.
 
-Most convenient way to do this is to split implementation into two parts - PFJ style API and adapter which
-only adapts new API to old API. Here could be very useful simple helper method like one shown below:
+The most convenient way to do this is to split implementation into two parts - PFJ style API and adapter, which only adapts new API to old API. Here could be very useful simple helper method like one shown below:
 
 ```java
 public static <T> T unwrap(Result<T> value) {
@@ -361,17 +332,13 @@ There is no ready to use helper method provided in `Result<T>` for the following
 
 This section will be dedicated to various practical cases which appear while writing PFJ-style code.
 
-Examples below assume use of `Result<T>`, but this is largely irrelevant as all considerations are applicable to
-`Option<T>` as well. Also, examples assume that functions invoked in the examples, are converted to return `Result<T>`
-instead of throwing exceptions.
+Examples below assume use of `Result<T>`, but this is largely irrelevant, as all considerations are applicable to `Option<T>` as well. Also, examples assume that functions invoked in the examples, are converted to return `Result<T>` instead of throwing exceptions.
 
 ### Nested Scopes
 
 The functional style code intensively uses lambdas to perform computations and transformations of the values
-inside `Option<T>` and `Result<T>` containers. Each lambda implicitly creates scope for their parameters - they
-are accessible inside lambda body, but not accessible outside it.
-This is a useful property in general, but for traditional imperative code it is rather unusual and
-might feel inconvenient at first. Fortunately, there is a simple technique to overcome perceived inconvenience.
+inside `Option<T>` and `Result<T>` containers. Each lambda implicitly creates scope for their parameters - they are accessible inside the lambda body, but not accessible outside it.
+This is a useful property in general, but for traditional imperative code it is rather unusual and might feel inconvenient at first. Fortunately, there is a simple technique to overcome perceived inconvenience.
 
 Let's take a look at the following imperative code:
 
@@ -381,15 +348,13 @@ var value2 = function2(value1, ...);            // function2() may throw excepti
 var value3 = function3(value1, value2, ...);    // function3() may throw exception
 ```
 
-Variable `value1` should be accessible for invocation of `function2()` and `function3()`. This does mean that
-following straightforward transformation to PFJ style will not work:
+Variable `value1` should be accessible for invocation of `function2()` and `function3()`. This does mean that following straightforward transformation to PFJ style will not work:
 
 ```java
    function1(...)
        .flatMap(value1 -> function2(value1, ...))
        .flatMap(value2 -> function3(value1, value2, ...)); // <-- ERROR, value1 is not accessible!  
 ```
-
 To keep value accessible we need to use _nested scope_, i.e., nest calls as follows:
 
 ```java
@@ -397,17 +362,13 @@ To keep value accessible we need to use _nested scope_, i.e., nest calls as foll
        .flatMap(value1 -> function2(value1, ...)
            .flatMap(value2 -> function3(value1, value2, ...)));   
 ```
-Second call to `flatMap()` is done for value returned by `function2` rather to value returned by first
-`flatMap()`. This way we keep `value1` within the scope and make it accessible for `function3`.
+Second call to `flatMap()` is done for value returned by `function2` rather to value returned by first `flatMap()`. This way we keep `value1` within the scope and make it accessible for `function3`.
 
-Although it is possible to make arbitrarily deep nested scopes, usually more than a couple of nested scopes
-are harder to read and follow. In this case, it is highly recommended to extract deeper scopes into dedicated
-function.
+Although it is possible to make arbitrarily deep nested scopes, usually more than a couple of nested scopes are harder to read and follow. In this case, it is highly recommended to extract deeper scopes into dedicated function.
 
 ### Parallel Scopes
 
-Another frequently observed case is the need to calculate/retrieve several independent values and then make a call
-or build an object. Let's take a look at the example below:
+Another frequently observed case is the need to calculate/retrieve several independent values and then make a call or build an object. Let's take a look at the example below:
 
 ```java
 var value1 = function1(...);    // function1() may throw exception
@@ -417,15 +378,10 @@ var value3 = function3(...);    // function3() may throw exception
 return new MyObject(value1, value2, value3);
 ```
 
-At first look, transformation to PFJ style can be done exactly as for [nested scopes](#nested-scopes). The visibility
-of each value will be the same as for imperative code. Unfortunately, this will make scopes deeply nested,
-especially if many values need to be obtained.
+At first look, transformation to PFJ style can be done exactly as for [nested scopes](#nested-scopes). The visibility of each value will be the same as for imperative code. Unfortunately, this will make scopes deeply nested, especially if many values need to be obtained.
 
-For such cases, `Option<T>` and `Result<T>` provide set of `all()` methods. These methods perform "parallel" computation
-of all values and return dedicated version of `MapperX<...>` interface. This interface has only three methods - `id()`,
-`map()` and `flatMap()`. The `map()` and `flatMap()` methods works exactly like corresponding methods in `Option<T>` and
-`Result<T>`, except they accept lambdas with different number of parameters. Let's take a look how it works in practice
-and convert imperative code above into PFJ style:
+For such cases, `Option<T>` and `Result<T>` provide a set of `all()` methods. These methods perform "parallel" computation
+of all values and return dedicated version of `MapperX<...>` interface. This interface has only three methods - `id()`, `map()` and `flatMap()`. The `map()` and `flatMap()` methods works exactly like corresponding methods in `Option<T>` and `Result<T>`, except they accept lambdas with different number of parameters. Let's take a look how it works in practice and convert imperative code above into PFJ style:
 
 ```java
 return Result.all(
@@ -434,16 +390,13 @@ return Result.all(
           function3(...)
         ).map(MyObject::new);
 ```
-Beside being compact and _flat_, this approach has few more advantages. First, it explicitly expresses
-intent - calculate all values before use. Imperative code does this sequentially, hiding original intent.
+Besides being compact and _flat_, this approach has few more advantages. First, it explicitly expresses intent - calculate all values before use. Imperative code does this sequentially, hiding original intent.
 Second advantage - calculation of each value is isolated and does not bring unnecessary values into scope. This reduces
 context necessary to understand and reason about each function invocation.
 
 ### Alternative Scopes
 
-Less frequent, but still, important case is when we need to retrieve value, but if it is not available, then we use
-alternative source of the value. Cases when more than one alternative is available are even less frequent, but even more
-painful when error handling is involved.
+A less frequent, but still, important case is when we need to retrieve value, but if it is not available, then we use an alternative source of the value. Cases when more than one alternative is available are even less frequent, but even more painful when error handling is involved.
 
 Let's take a look at following imperative code:
 
@@ -465,9 +418,7 @@ try {
     }
 }
 ```
-The code is somewhat contrived because nested cases usually hidden inside other methods. Nevertheless, overall logic
-is far from simple, mostly because beside choosing the value, we also need to handle errors. Error handling clutters the
-code and makes initial intent - choose first available alternative - buried inside error handling.
+The code is somewhat contrived because nested cases usually hidden inside other methods. Nevertheless, overall logic is far from simple, mostly because beside choosing the value, we also need to handle errors. Error handling clutters the code and makes initial intent - choose first available alternative - buried inside error handling.
 
 Transformation into the PFJ style makes intent crystal clear:
 ```java
@@ -477,9 +428,7 @@ var value = Result.any(
         function3(...)
     );
 ```
-Unfortunately, here is one important difference: original imperative code calculates second and subsequent alternatives
-only when necessary. In some cases, this is not an issue, but in many cases this is highly undesirable. Fortunately, there
-is a lazy version of the `Result.any()`. Using it, we can rewrite code as follows:
+Unfortunately, here is one important difference: original imperative code calculates second and subsequent alternatives only when necessary. In some cases, this is not an issue, but in many cases this is highly undesirable. Fortunately, there is a lazy version of the `Result.any()`. Using it, we can rewrite code as follows:
 
 ```java
 var value = Result.any(
@@ -495,9 +444,8 @@ Now, converted code behaves exactly like its imperative counterpart.
 These two containers are [monads](https://dev.to/siy/beautiful-world-of-mondas-2cd6) in the Functional Programming terms.
 
 `Option<T>` is rather straightforward implementation of `Option/Optional/Maybe` monad.
-`Result<T>` is an intentionally simplified and specialized version of the `Either<L,R>`: left type is fixed and
-should implement `Cause` interface. Specialization makes API very similar to `Option<T>` and eliminates a
-lot of unnecessary typing by the price of loss of universality and generality.
+
+`Result<T>` is an intentionally simplified and specialized version of the `Either<L,R>`: left type is fixed and should implement `Cause` interface. Specialization makes API very similar to `Option<T>` and eliminates a lot of unnecessary typing by the price of loss of universality and generality.
 
 This particular implementation is focused on two things:
 - Interoperability between each other and existing JDK classes like `Optional<T>` and `Stream<T>`
@@ -507,13 +455,11 @@ Last statement worth more in-depth explanation.
 
 Each container has few _core_ methods:
 - factory method(s)
-- `map()` transformation method, which transforms value but does not change _special state_: present `Option<T>` remains present,
-  success `Result<T>` remains success.
-- `flatMap()` transformation method, which, beside transformation, may also change _special state_: convert present `Option<T>` into
-  empty or success `Result<T>` into failure.
+- `map()` transformation method, which transforms value but does not change _special state_: present `Option<T>` remains present, success `Result<T>` remains success.
+- `flatMap()` transformation method, which, beside transformation, may also change _special state_: convert present `Option<T>` into empty or success `Result<T>` into failure.
 - `fold()` method, which handles both cases (present/empty for `Option<T>` and success/failure for `Result<T>`) at once.
 
-Beside _core_ methods, there are a bunch of _helper_ methods, which are useful in frequently observed use cases.
+Besides _core_ methods, there are a bunch of _helper_ methods, which are useful in frequently observed use cases.
 Among these methods, there is a group of methods which are explicitly designed to produce _side effects_.
 
 `Option<T>` has the following methods for _side effects_:
@@ -534,31 +480,21 @@ These methods provide hints to the reader that code deals with side effects rath
 
 ## Other Useful Tools
 
-Beside `Option<T>` and `Result<T>`, PFJ employs some other general purpose classes. Below, each of them is described in
-more details.
+Besides `Option<T>` and `Result<T>`, PFJ employs some other general purpose classes. Below, each of them is described in more details.
 
 ### Functions
 
-JDK provided many useful functional interfaces. Unfortunately, functional interfaces for general purpose functions
-is limited only to two versions: single parameter `Function<T, R>` and two parameters `BiFunction<T, U, R>`.
+JDK provided many useful functional interfaces. Unfortunately, functional interfaces for general purpose functions is limited only to two versions: single parameter `Function<T, R>` and two parameters `BiFunction<T, U, R>`.
 
-Obviously, this is not enough in many practical cases. Also, for some reason, type parameters for these functions are reverse
-to how functions in Java are declared: result type is listed last, while in function declaration it is defined first.
+Obviously, this is not enough in many practical cases. Also, for some reason, type parameters for these functions are reverse to how functions in Java are declared: result type is listed last, while in function declaration it is defined first.
 
-PFJ uses a consistent set of functional interfaces for functions with 1 to 9 parameters. For brevity, they are called
-`FN1`...`FN9`. So far, there were no use cases for functions with more parameters (and usually this is a code smell).
-But if this will be necessary, the list could be extended further.
+PFJ uses a consistent set of functional interfaces for functions with 1 to 9 parameters. For brevity, they are called `FN1`...`FN9`. So far, there were no use cases for functions with more parameters (and usually this is a code smell). But if this will be necessary, the list could be extended further.
 
 ### Tuples
 
-Tuples is a special container which can be used to store several values of different types in a single variable.
-Unlike classes or records, values stored inside have no names. In some sense, tuples could be considered a _frozen
-set of parameters_ prepared for function invocation. If to look at tuples from this perspective, decision to make
-tuple internal values accessible only via `map()` method sounds reasonable. Nevertheless, tuples with 1 and 2 parameters
-have additional accessors. This makes possible to use `Tuple2<T1, T2>` as a replacement for various `Pair<T1, T2>` implementations.
+Tuples is a special container which can be used to store several values of different types in a single variable. Unlike classes or records, values stored inside have no names. In some sense, tuples could be considered a _frozen set of parameters_ prepared for function invocation. If to look at tuples from this perspective, the decision to make tuple internal values accessible only via `map()` method sounds reasonable. Nevertheless, tuples with 1 and 2 parameters have additional accessors. This makes possible to use `Tuple2<T1,T2>` as a replacement for various `Pair<T1,T2>` implementations.
 
-PFJ uses a consistent set of tuple implementations with 0 to 9 values. Tuples with 0 and 1 value are provided for
-consistency.
+PFJ uses a consistent set of tuple implementations with 0 to 9 values. Tuples with 0 and 1 value are provided for consistency.
 
 ## Conclusion
 
