@@ -8,10 +8,12 @@ While this style can be used even with Java 8, with Java 11 it looks much cleane
 It gets even more expressive with Java 17 and benefits from every new Java language feature.
 
 But PFJ is not a free lunch, it requires significant changes in developers' habits and approaches.
-Changing habits is not easy, traditional imperative ones are especially hard to change. 
+Changing habits is not easy, traditional imperative ones are especially hard to tackle. 
 
-Is it worth it? Definitely! PFJ code is concise, expressive and reliable, easy to read and maintain. In most cases 
-if code compiles - it works, because PFJ style allows eliminating whole classes of errors like NPE or unhandled exceptions.
+Is it worth it? Definitely! PFJ code is concise, expressive and reliable, easy to read and maintain. 
+In most cases if code compiles - it works!
+
+(This text is an integral part of the [Pragmatica](https://github.com/siy/pragmatica) library).
 
 ## Elements Of Pragmatic Functional Java
 
@@ -79,26 +81,16 @@ Let's start from quite typical backend code:
 
 ```java
 public interface UserRepository {
-    ...
-    User findById(User.Id userId)
-    ...
+    User findById(User.Id userId);
 }
-
-...
 
 public interface UserProfileRepository {
-    ...
     UserProfile findById(User.Id userId);
-    ...
 }
-
-...
 
 public class UserService {
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
-    
-    ...
     
     public UserWithProfile getUserWithProfile(User.Id userId) {
         User user = userRepository.findById(userId);
@@ -132,17 +124,11 @@ In order to fix this issue, let's apply [_ANAMAP_](#avoid-null-as-much-as-possib
 
 ```java
 public interface UserRepository {
-    ...
-    Option<User> findById(User.Id userId)
-    ...
+    Option<User> findById(User.Id userId);
 }
 
-...
-
 public interface UserProfileRepository {
-    ...
     Option<UserProfile> findById(User.Id userId);
-    ...
 }
 ```
 Now there is no need to make any guesses - API explicitly tells that returned value may not be present.
@@ -300,7 +286,6 @@ It can be rewritten into following empirical rule: _look for value on the right 
 ```java
  User user = userRepository.findById(userId);    // <-- value is on the left side of the expression
 ```
-
 and
 
 ```java
@@ -309,6 +294,59 @@ and
 ```
 
 This useful observation helps with transition from legacy imperative code style to PFJ.
+
+## Interfacing With Legacy Code
+
+Needless to say that existing code does not follow PFJ approaches. It throws exceptions, returns `null` and so on and so forth.
+Sometimes it is possible to rework this code to make it PFJ-compatible, but quite often this not the case. Especially 
+this is true for external libraries and frameworks.
+
+### Calling Legacy Code
+
+There are two major issues with legacy code invocation. Each of them is related to violation of corresponding 
+PFJ rules:   
+
+#### Handling Business Exceptions
+
+The `Result<T>` contains helper method called `lift` which covers most use cases. Method signature looks so:
+`static <R> Result<R> lift(FN1<? extends Cause, ? super Throwable> exceptionMapper, ThrowingSupplier<R> supplier)`
+
+First parameter is the function which transforms an exception into the instance of `Cause` (which, in turn, is 
+used to create `Result<T>` instances in failure cases). Second parameter is the lambda which wraps call to 
+actual code which need to be made PFJ-compatible.
+
+The simplest possible function, which transforms the exception into instance of `Cause` is provided in `Causes` 
+utility class: `fromThrowable()`. Together with `Result.lift()` they can be used as follows:
+
+```java
+public static Result<URI> createURI(String uri) {
+    return Result.lift(Causes::fromThrowable, () -> URI.create(uri));
+}
+```
+#### Handling `null` Value Returns
+
+This case is rather straightforward - if API can return `null`, just wrap it into `Option<T>` using `Option.option()` method.
+
+### Providing Legacy API
+
+Sometimes it is necessary to allow legacy code call code written in PFJ style. In particular, this often happens when
+some smaller subsystem is converted to PFJ style, but rest of the system remains written in old style and API need to be
+preserved. 
+
+Most convenient way to do this is to split implementation into two parts - PFJ style API and adapter which 
+only adapts new API to old API. Here could be very useful simple helper method like one shown below:
+
+```java
+public static <T> T unwrap(Result<T> value) {
+    return value.fold(
+        cause -> { throw new IllegalStateException(cause.message()); },
+        content -> content
+    );
+}
+```
+There is no ready to use helper method provided in `Result<T>` for following reasons: 
+- there could be different use cases and different types of exceptions (checked and unchecked) can be thrown. 
+- transformation of the `Cause` into different specific exceptions heavily depends on the particular use case.
 
 ## Managing Variable Scopes
 
@@ -428,7 +466,7 @@ var value = Result.any(
         function1(...),
         function2(...),
         function3(...)
-        );
+    );
 ```
 Unfortunately here is one important difference: original imperative code calculates second and subsequent alternatives 
 only when necessary. In some cases this is not an issue, but in many cases this is highly undesirable. Fortunately, there
@@ -439,7 +477,86 @@ var value = Result.any(
         function1(...),
         () -> function2(...),
         () -> function3(...)
-        );
+    );
 ```
 Now, converted code behaves exactly like its imperative counterpart.
+
+## Brief Technical Overview of `Option<T>` and `Result<T>`
+
+These two containers are _monads_ in the Functional Programming terms.
+
+`Option<T>` is rather straightforward implementation of `Option/Optional/Maybe` monad.
+`Result<T>` is intentionally simplified and specialized version of the `Either<L,R>`: left type is fixed and
+should implement `Cause` interface. Specialization makes API very similar to `Option<T>` and eliminates a
+lot of unnecessary typing by the price of loss of universality and generality.
+
+This particular implementation is focused on two things:
+- Interoperability between each other and existing JDK classes like `Optional<T>` and `Stream<T>`
+- API designed to make expression of intent clear
+
+Last statement worth deeper explanation.
+
+Each container has few _core_ methods:
+- factory method(s)
+- `map()` transformation method, which transforms value but does not change _special state_: present `Option<T>` remains present,
+  success `Result<T>` remains success.
+- `flatMap()` transformation method, which, beside transformation, may also change _special state_: convert present `Option<T>` into
+  empty or success `Result<T>` into failure.
+- `fold()` method, which handles both cases (present/empty for `Option<T>` and success/failure for `Result<T>`) at once.
+
+Beside _core_ methods, there are a bunch of _helper_ methods, which are useful in frequently observed use cases.
+Among these methods there is a group of methods which are explicitly designed to produce _side effects_.
+
+`Option<T>` has following methods for _side effects_:
+```java
+Option<T> whenPresent(Consumer<? super T> consumer);
+Option<T> whenEmpty(Runnable action);
+Option<T> apply(Runnable emptyValConsumer, Consumer<? super T> nonEmptyValConsumer);
+```
+`Result<T>` has following methods for _side effects_:
+```java
+Result<T> onSuccess(Consumer<T> consumer);
+Result<T> onSuccessDo(Runnable action);
+Result<T> onFailure(Consumer<? super Cause> consumer);
+Result<T> onFailureDo(Runnable action);
+Result<T> apply(Consumer<? super Cause> failureConsumer, Consumer<? super T> successConsumer);
+```
+These methods provide hints to the reader that code deals with side effects rather than transformations.
+
+## Other Useful Tools
+
+Beside `Option<T>` and `Result<T>`, PFJ employs some other general purpose classes. Below each of them is described in
+more details.
+
+### Functions
+JDK provided many useful functional interfaces. Unfortunately, functional interfaces for general purpose functions
+is limited only to two versions: single parameter `Function<T, R>` and two parameters `BiFunction<T, U, R>`. Obviously,
+this is not enough in many practical cases. Also, for some reason, type parameters for these functions are in reverse 
+to how functions in Java are declared: result type is listed last, while in function declaration it is defined first. 
+
+PFJ uses consistent set of functional interfaces for functions with 1 to 9 parameters. For brevity, they are called 
+`FN1`...`FN9`. So far, there were no use cases for functions with more parameters (and usually this is a code smell). 
+But if this will be necessary, list could be extended further.
+
+### Tuples
+Tuples is a special container which can be used to store several values of different types in single variable. 
+Unlike classes or records, values stored inside have no names. In some sense tuples could be considered a _frozen_
+set of parameters prepared for function invocation. If to look at tuples from this perspective, decision to make
+tuple internal values accessible only via `map()` method sounds reasonable. Nevertheless, tuples with 1 and 2 parameters
+have additional accessors. This makes possible to use `Tuple2<T1, T2>` as a replacement for various `Pair<T1, T2>` implementations.
+
+PFJ uses consistent set of tuple implementations with 0 to 9 values. Tuples with 0 and 1 value are provided for 
+consistency. 
+
+## Conclusion
+
+Pragmatic Functional Java is a modern, very concise yet readable Java coding style based on Functional Programming concepts.
+It provides a number of benefits comparing to tranditional idiomatic Java coding style:
+- PFJ involves Java compiler to help write reliable code:
+  - Code which compiles usually works
+  - Many errors shifted from run-time to compile time
+  - Some classes of errors, like `NullPointerException` or unhandled exceptions, are virtually completely eliminated
+- PFJ significantly reduces amount of boilerplate code related to error propagation and handling, as well as `null` checks
+- PFJ focuses on clear expression of intent and reducing mental overhead
+
 
