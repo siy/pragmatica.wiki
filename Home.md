@@ -308,11 +308,138 @@ and
                       .map(user -> ...); // <-- value is on the right side of the expression
 ```
 
-This rule will help us in the next section.
+This useful observation helps with transition from legacy imperative code style to PFJ.
 
 ## Managing Variable Scopes
 
 This section will be dedicated to various practical cases which appear while writing PFJ-style code.
 
-### Dependent Scopes
+Examples below assume use of `Result<T>`, but this is largely irrelevant as all considerations are applicable to
+`Option<T>` as well. Also, examples assume that functions invoked in the examples, are converted to return `Result<T>`
+instead of throwing exceptions.
+
+### Nested Scopes
+
+The functional style code intensively uses lambdas to perform computations and transformations of the values 
+inside `Option<T>` and `Result<T>` containers. Each lambda implicitly creates scope for their parameters - they 
+are accessible inside lambda body, but not accessible outside it. 
+This is a useful property in general, but for traditional imperative code it is rather unusual and 
+might feel inconvenient at first. Fortunately there is a simple technique to overcome perceived inconvenience.
+
+Let's take a look at the following imperative code:
+
+```java
+var value1 = function1(...);                    // function1() may throw exception
+var value2 = function2(value1, ...);            // function2() may throw exception
+var value3 = function3(value1, value2, ...);    // function3() may throw exception
+```
+
+Variable `value1` should be accessible for invocation of `function2()` and `function3()`. This does mean that
+following straightforward transformation to PFJ style will not work:
+
+```java
+   function1(...)
+       .flatMap(value1 -> function2(value1, ...))
+       .flatMap(value2 -> function3(value1, value2, ...)); // <-- ERROR, value1 is not accessible!  
+```
+
+To keep value accessible we need to use _nested scope_, i.e., nest calls as follows:
+
+```java
+   function1(...)
+       .flatMap(value1 -> function2(value1, ...)
+           .flatMap(value2 -> function3(value1, value2, ...)));   
+```
+Second call to `flatMap()` is done for value returned by `function2` rather to value returned by first 
+`flatMap()`. This way we keep `value1` within the scope and make it accessible for `function3`.
+
+Although it is possible to make arbitrarily deep nested scopes, usually more than a couple of nested scopes
+are harder to read and follow. In this case it is highly recommended to extract deeper scopes into dedicated 
+function.
+
+### Parallel Scopes
+
+Another frequently observed case is the need to calculate/retrieve several independent values and then make a call 
+or build an object. Let's take a look at example below:
+
+```java
+var value1 = function1(...);    // function1() may throw exception
+var value2 = function2(...);    // function2() may throw exception
+var value3 = function3(...);    // function3() may throw exception
+
+return new MyObject(value1, value2, value3);
+```
+
+At first look, transformation to PFJ style can be done exactly as for [nested scopes](#nested-scopes). The visibility 
+of each value will be exactly the same as for imperative code. Unfortunately, this will make scopes deeply nested, 
+especially if many values need to be obtained.
+
+For such cases `Option<T>` and `Result<T>` provide set of `all()` methods. These methods perform "parallel" computation 
+of all values and return dedicated version of `MapperX<...>` interface. This interface has only three methods - `id()`,
+`map()` and `flatMap()`. The `map()` and `flatMap()` methods works exactly like corresponding methods in `Option<T>` and
+`Result<T>`, except they accept lambdas with different number of parameters. Let's take a look how it works in practice
+and convert imperative code above into PFJ style:
+
+```java
+return Result.all(
+          function1(...), 
+          function2(...), 
+          function3(...)
+        ).map(MyObject::new);
+```
+Beside being compact and _flat_, this approach has few more advantages. First and foremost, it explicitly expresses
+intent - calculate all values before use. Imperative code does this sequentially, hiding original intent.
+Second advantage - calculation of each value is isolated and does not bring unnecessary values into scope. This reduces
+context necessary to understand and reason about each function invocation.
+
+### Alternative Scopes
+
+Less frequent, but still important case is when we need to retrieve value, but if it is not available, then we use 
+alternative source of the value. Cases when more than one alternative is available are even less frequent, but even more
+painful when error handling is involved.
+
+Let's take a look at following imperative code:
+
+```java
+
+MyType value;
+
+try {
+    value = function1(...);
+} catch (MyException e1) {
+    try {
+        value = function2(...);    
+    } catch(MyException e2) {
+        try {
+            value = function3(...);
+        } catch(MyException e3) {
+            ... // repeat as many times as there are alternatives 
+        }
+    }
+}
+```
+The code is somewhat contrived, because nested cases usually hidden inside other methods. Nevertheless, overall logic
+is far from simple, mostly because beside choosing the value we also need to handle errors. Error handling clutters the 
+code and makes initial intent - choose first available alternative - buried inside error handling.
+
+Transformation into the PFJ style makes intent cristal clear:
+```java
+var value = Result.any(
+        function1(...),
+        function2(...),
+        function3(...)
+        );
+```
+Unfortunately here is one important difference: original imperative code calculates second and subsequent alternatives 
+only when necessary. In some cases this is not an issue, but in many cases this is highly undesirable. Fortunately, there
+is a lazy version of the `Result.any()`. Using it we can rewrite code as follows:
+
+```java
+var value = Result.any(
+        function1(...),
+        () -> function2(...),
+        () -> function3(...)
+        );
+```
+Now, converted code behaves exactly like its imperative counterpart.
 
