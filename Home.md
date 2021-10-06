@@ -35,8 +35,7 @@ Below, each key rule is explored in more details:
 ### Avoid `null` As Much As Possible (ANAMAP rule)
 
 Nullability of variables is one of the [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
-They are a well-known source of run-time errors and boilerplate code. To eliminate these issues and represent values which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container.
-This covers all cases when such a value may appear - return values, input parameters or fields.
+They are a well-known source of run-time errors and boilerplate code. To eliminate these issues and represent values which can be missing, PFJ uses [Option<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Option.java) container. This covers all cases when such a value may appear - return values, input parameters or fields.
 
 In some cases, for example for performance or compatibility with existing frameworks reasons, classes may use `null` internally. These cases must be clearly documented and invisible to class users, i.e., all class APIs should use `Option<T>`.
 
@@ -51,6 +50,7 @@ PFJ uses exceptions only to represent cases of fatal, unrecoverable (technical) 
 
 Business exceptions are another case of [Special States](https://dev.to/siy/leveraging-java-type-system-to-represent-special-states-688).
 For propagation and handling of business level errors, PFJ uses [Result<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Result.java) container.
+
 Again, this covers all cases when error may appear - return values, input parameters or fields. Practice shows that fields rarely (if ever) need to use this container.
 
 There are no justified cases when business level exceptions can be used. Interfacing with existing Java libraries and legacy code performed via dedicated wrapping methods. The [Result<T>](https://github.com/siy/pragmatica/blob/main/core/src/main/java/org/pfj/lang/Result.java) container contains an implementation of these wrapping methods.
@@ -492,17 +492,19 @@ PFJ uses a consistent set of functional interfaces for functions with 1 to 9 par
 
 ### Tuples
 
-Tuples is a special container which can be used to store several values of different types in a single variable. Unlike classes or records, values stored inside have no names. In some sense, tuples could be considered a _frozen set of parameters_ prepared for function invocation. If to look at tuples from this perspective, the decision to make tuple internal values accessible only via `map()` method sounds reasonable. Nevertheless, tuples with 1 and 2 parameters have additional accessors. This makes possible to use `Tuple2<T1,T2>` as a replacement for various `Pair<T1,T2>` implementations.
+Tuples is a special container which can be used to store several values of different types in a single variable. Unlike classes or records, values stored inside have no names. This makes them an indispensable tool for capturing an arbitrary set of values while preserving types. A great example of this use case is the implementation of `Result.all()` and `Option.all()` sets of methods.
+
+In some sense, tuples could be considered a _frozen set of parameters_ prepared for function invocation. From this perspective, the decision to make tuple internal values accessible only via `map()` method sounds reasonable. Nevertheless, tuple with 2 parameters has additional accessors which make possible use of `Tuple2<T1,T2>` as a replacement for various `Pair<T1,T2>` implementations.
 
 PFJ uses a consistent set of tuple implementations with 0 to 9 values. Tuples with 0 and 1 value are provided for consistency.
 
 ## Conclusion
 
-Pragmatic Functional Java is a modern, very concise yet readable Java coding style based on Functional Programming concepts.
-It provides a number of benefits comparing to traditional idiomatic Java coding style:
+Pragmatic Functional Java is a modern, very concise yet readable Java coding style based on Functional Programming concepts. It provides a number of benefits comparing to traditional idiomatic Java coding style:
 - PFJ involves Java compiler to help write reliable code:
   - Code which compiles usually works
   - Many errors shifted from run-time to compile time
   - Some classes of errors, like `NullPointerException` or unhandled exceptions, are virtually eliminated
 - PFJ significantly reduces the amount of boilerplate code related to error propagation and handling, as well as `null` checks
 - PFJ focuses on clear expression of intent and reducing mental overhead
+
